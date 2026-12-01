@@ -1,0 +1,21 @@
+# 依赖与构建产物
+node_modules/
+dist/
+*.log
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 本地临时与工作目录
+.dumate/
+.dumate-browser-auth-state/
+.tmp/
+page-*.yml
+console-*.log
+
+# Python
+__pycache__/
+*.pyc

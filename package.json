@@ -1,0 +1,26 @@
+{
+  "name": "template-quick-fill",
+  "version": "1.0.0",
+  "private": true,
+  "description": "模板快捷套用：上传文字模板，自动识别待填位置，输入内容自动匹配填入，支持导出 Word/TXT",
+  "scripts": {
+    "test:engine": "node local-app/src/test-engine.js",
+    "test:ui": "node local-app/src/ui-test.js local-app/模板快捷套用工具.html",
+    "test": "npm run test:engine && npm run test:ui",
+    "build": "python3 local-app/src/build.py"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "template",
+    "form-fill",
+    "word-export",
+    "chinese",
+    "ocr-free",
+    "offline"
+  ]
+}

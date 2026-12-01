@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4f46e5">
+<title>模板套用 · 上传模板，自动填好</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#0f172a; --ink-2:#475569; --ink-3:#94a3b8;
+    --line:#e6eaf2; --brand:#4f46e5; --brand-2:#6366f1; --brand-soft:#eef2ff;
+    --ok:#059669; --ok-soft:#ecfdf5; --warn:#d97706; --warn-soft:#fffbeb; --bad:#dc2626; --bad-soft:#fef2f2;
+    --radius:14px; --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  }
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:14px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+  textarea{resize:vertical}
+  .wrap{max-width:1280px;margin:0 auto;padding:20px 20px 60px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#8b5cf6);
+        display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;box-shadow:0 6px 16px rgba(99,102,241,.35);flex:none}
+  h1{font-size:20px;margin:0;letter-spacing:.2px}
+  .sub{color:var(--ink-2);font-size:12.5px;margin-top:2px}
+  .top-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+  /* ---------- buttons ---------- */
+  .btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 13px;cursor:pointer;
+       display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--ink-2);
+       transition:.15s ease;white-space:nowrap}
+  .btn:hover{border-color:#c9d2e3;color:var(--ink);background:#fbfcff}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 4px 12px rgba(79,70,229,.25)}
+  .btn.primary:hover{background:#4338ca;border-color:#4338ca;color:#fff}
+  .btn.soft{background:var(--brand-soft);border-color:#dfe4ff;color:#4338ca}
+  .btn.soft:hover{background:#e6ebff;color:#3730a3}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--ink-3)}
+  .btn.ghost:hover{background:#eef1f8;color:var(--ink-2)}
+  .btn.sm{padding:5px 9px;font-size:12px;border-radius:8px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn .ic{font-size:14px;line-height:1}
+
+  /* ---------- grid ---------- */
+  .grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:18px;align-items:start}
+  @media (max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}}
+  .col{display:flex;flex-direction:column;gap:18px;min-width:0}
+
+  /* ---------- card ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .card-h{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(#fdfdff,#fafbff)}
+  .step{width:22px;height:22px;border-radius:7px;background:var(--brand-soft);color:#4338ca;font-size:12px;font-weight:700;
+        display:grid;place-items:center;flex:none}
+  .card-t{font-weight:600;font-size:14px}
+  .card-h .hint{color:var(--ink-3);font-size:12px;margin-left:auto;white-space:nowrap}
+  .card-b{padding:14px 16px}
+  .card-b.tight{padding:10px 12px}
+
+  /* ---------- textarea ---------- */
+  .ta{width:100%;min-height:190px;border:1px solid var(--line);border-radius:10px;padding:12px 13px;line-height:1.85;
+      background:#fcfdff;outline:none;transition:.15s;font-size:13.5px}
+  .ta:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(99,102,241,.13);background:#fff}
+  .ta::placeholder{color:#b6bfd0}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .toolbar .spacer{flex:1}
+  .file-label{position:relative;overflow:hidden}
+  .file-label input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+
+  /* ---------- fields ---------- */
+  .field-list{display:flex;flex-direction:column;gap:7px;max-height:330px;overflow:auto;padding-right:2px}
+  .frow{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:#fcfdff}
+  .frow:hover{background:#fff;border-color:#dfe5f2}
+  .fname{flex:1;min-width:60px;border:1px dashed transparent;background:transparent;border-radius:6px;padding:3px 5px;
+         font-weight:600;font-size:13px;outline:none}
+  .fname:hover{border-color:#e2e8f5;background:#fff}
+  .fname:focus{border-color:var(--brand-2);background:#fff;box-shadow:0 0 0 2px rgba(99,102,241,.12)}
+  .dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .pill{font-size:11px;padding:1px 7px;border-radius:999px;background:#f1f5f9;color:#475569;white-space:nowrap;flex:none}
+  .pill.type{background:#eef2ff;color:#4338ca}
+  .pill.conf-high{background:var(--ok-soft);color:var(--ok)}
+  .pill.conf-medium{background:var(--warn-soft);color:var(--warn)}
+  .pill.conf-low{background:var(--bad-soft);color:var(--bad)}
+  .cnt{font-size:11.5px;color:var(--ink-3);flex:none;min-width:26px;text-align:right}
+  .del{border:0;background:transparent;color:#cbd5e1;cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;border-radius:6px;flex:none}
+  .del:hover{color:var(--bad);background:var(--bad-soft)}
+  .empty-tip{color:var(--ink-3);font-size:12.5px;padding:14px 4px;text-align:center;line-height:1.8}
+  .stat-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--ink-2)}
+  .bar{flex:1;min-width:90px;height:6px;border-radius:999px;background:#eef1f7;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6);width:0;transition:.3s}
+
+  /* ---------- fill rows ---------- */
+  .fill-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
+  .frow-fill{display:grid;grid-template-columns:96px 1fr auto;gap:8px;align-items:center;padding:7px 8px;
+             border:1px solid var(--line);border-radius:10px;background:#fcfdff}
+  .fl-name{font-weight:600;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fl-name small{display:block;font-weight:400;color:var(--ink-3);font-size:11px}
+  .fl-in{border:1px solid var(--line);border-radius:8px;padding:5px 9px;outline:none;background:#fff;min-width:0;font-size:13px}
+  .fl-in:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+  .fl-in.miss{background:var(--bad-soft);border-color:#fecaca}
+  .fl-tag{font-size:11px;color:var(--ink-3);white-space:nowrap;cursor:help}
+  .fl-tag.auto{color:var(--ok)}
+
+  /* ---------- preview ---------- */
+  #preview{white-space:pre-wrap;word-break:break-word;line-height:1.95;font-size:13.5px;
+           border:1px solid var(--line);border-radius:10px;padding:14px;background:#fcfdff;min-height:170px;max-height:520px;overflow:auto}
+  #preview .tk-fill{background:#dcfce7;color:#14532d;border-radius:4px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  #preview .tk-empty{background:#fee2e2;color:#991b1b;border-radius:4px;padding:0 1px;border-bottom:1px dashed #ef4444}
+  #preview:empty::before{content:"填入内容后，这里会显示最终文本";color:#b6bfd0}
+  .result-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+  .result-bar .rate{font-size:12.5px;color:var(--ink-2)}
+  .result-bar .rate b{color:var(--brand);font-size:14px}
+  .warnbox{font-size:12px;color:#92400e;background:var(--warn-soft);border:1px solid #fde68a;border-radius:9px;padding:8px 10px;margin-top:8px;line-height:1.7}
+  .warnbox b{color:#78350f}
+
+  /* ---------- modal ---------- */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.42);display:none;place-items:center;z-index:50;padding:20px}
+  .mask.on{display:grid}
+  .modal{background:#fff;border-radius:16px;width:min(420px,100%);box-shadow:0 20px 60px rgba(15,23,42,.3);overflow:hidden}
+  .modal h3{margin:0;padding:15px 18px;font-size:14px;border-bottom:1px solid var(--line)}
+  .modal .mb{padding:16px 18px}
+  .modal .mf{padding:0 18px 16px;display:flex;gap:8px;justify-content:flex-end}
+  .modal input{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 11px;outline:none}
+  .modal input:focus{border-color:var(--brand-2);box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+  .tpl-list{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin-top:4px}
+  .tpl-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+  .tpl-item:hover{border-color:var(--brand-2);background:#fafbff}
+  .tpl-item .nm{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tpl-item .meta{font-size:11px;color:var(--ink-3)}
+
+  /* ---------- toast ---------- */
+  #toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);background:#0f172a;color:#fff;
+         padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:80;
+         box-shadow:0 10px 30px rgba(15,23,42,.3)}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+
+  details.help{margin-top:4px;font-size:12.5px;color:var(--ink-2)}
+  details.help summary{cursor:pointer;color:var(--brand);font-weight:500;outline:none}
+  details.help .hb{margin-top:8px;line-height:1.9;color:var(--ink-2)}
+  code{background:#f1f5f9;border-radius:4px;padding:1px 5px;font-size:12px;color:#334155;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+
+  @media print{
+    body{background:#fff}
+    .top,.grid>.col:first-child,.card-h,.toolbar,.result-bar,details.help,#toast,.mask,.no-print{display:none !important}
+    .wrap{padding:0;max-width:none}
+    .card{border:0;box-shadow:none}
+    .card-b{padding:0}
+    #preview{border:0;max-height:none;overflow:visible;padding:0;background:#fff;font-size:12pt;line-height:2}
+    #preview .tk-fill,#preview .tk-empty{background:transparent;color:#000;padding:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo">模</div>
+      <div>
+        <h1>模板套用</h1>
+        <div class="sub">上传/粘贴模板 → 自动识别要填的地方 → 输入一段话，自动对应填好</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn sm soft" id="btnOpenTpl"><span class="ic">🗂</span>我的模板</button>
+      <button class="btn sm" id="btnSaveTpl"><span class="ic">＋</span>存入我的模板</button>
+      <button class="btn sm ghost" id="btnReset"><span class="ic">↺</span>清空</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- ================= 左列 ================= -->
+    <div class="col">
+      <section class="card">
+        <div class="card-h">
+          <span class="step">1</span>
+          <span class="card-t">模板</span>
+          <span class="hint" id="tplHint">支持粘贴或上传 .txt / .md</span>
+        </div>
+        <div class="card-b">
+          <div class="toolbar">
+            <label class="btn sm file-label"><span class="ic">⬆</span>上传文件
+              <input type="file" id="fileTpl" accept=".txt,.md,.text,.csv,text/plain">
+            </label>
+            <button class="btn sm" data-example="notice">示例：通知</button>
+            <button class="btn sm" data-example="contract">示例：合同</button>
+            <button class="btn sm" data-example="resume">示例：简历</button>
+            <span class="spacer"></span>
+            <span class="pill" id="charCnt">0 字</span>
+          </div>
+          <textarea class="ta" id="tpl" placeholder="把模板粘贴到这里。占位写法不限，例如：&#10;尊敬的{{姓名}}先生/女士：&#10;我是【公司】的[职位]，电话____，邮箱（邮箱）。&#10;任何你标记出来的位置都会被识别为待填字段。"></textarea>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <span class="step">2</span>
+          <span class="card-t">待填字段</span>
+          <span class="hint" id="fieldHint">自动识别</span>
+        </div>
+        <div class="card-b">
+          <div class="field-list" id="fieldList"></div>
+          <div class="stat-line">
+            <span id="fieldStat">尚未识别到字段</span>
+            <div class="bar"><i id="fieldBar"></i></div>
+            <button class="btn sm ghost" id="btnSelToField" title="在模板中选中一段文字，再点此把选中文字设为字段">选中文字 → 设为字段</button>
+          </div>
+          <details class="help">
+            <summary>识别规则说明（可识别的写法）</summary>
+            <div class="hb">
+              <b>占位符类</b>：<code>{{姓名}}</code> <code>${姓名}</code> <code><<姓名>></code> <code>【姓名】</code> <code>[姓名]</code><br>
+              <b>填空类</b>：<code>电话：______</code>（按前面的文字自动命名）、<code>____年__月__日</code>（识别为日期）<br>
+              <b>表单类</b>：<code>姓名：</code> 后面留空的行，会按标签名生成字段<br>
+              <b>提示类</b>：<code>（邮箱）</code> 这种括号内是常见字段名的写法<br>
+              识别不准的可以改名、改类型、删除；漏掉的可以选中文字后点「设为字段」。
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= 右列 ================= -->
+    <div class="col">
+      <section class="card">
+        <div class="card-h">
+          <span class="step">3</span>
+          <span class="card-t">输入你的内容</span>
+          <span class="hint">一段话 / 逐条罗列都可以</span>
+        </div>
+        <div class="card-b">
+          <textarea class="ta" id="source" style="min-height:150px" placeholder="例如：我叫李小明，在杭州云启科技有限公司做产品经理，手机 13912345678，邮箱 liming@yunqi.com&#10;&#10;也可以写成「姓名：李小明」「电话：13912345678」这样逐条罗列。"></textarea>
+          <div class="toolbar" style="margin:10px 0 0">
+            <button class="btn primary" id="btnMatch"><span class="ic">✨</span>智能匹配填充</button>
+            <button class="btn" id="btnClearFill">清空填写</button>
+            <span class="spacer"></span>
+            <span class="pill" id="srcCnt">0 字</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <span class="step">4</span>
+          <span class="card-t">逐项确认</span>
+          <span class="hint" id="fillHint">可直接改「值」</span>
+        </div>
+        <div class="card-b">
+          <div class="fill-list" id="fillList"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">
+          <span class="step">5</span>
+          <span class="card-t">结果</span>
+          <span class="hint">绿色=已填，红色=待补</span>
+        </div>
+        <div class="card-b">
+          <div class="result-bar">
+            <span class="rate">填充 <b id="rateNum">0</b>%</span>
+            <span class="rate" id="rateDetail" style="color:var(--ink-3)">0 / 0 项</span>
+            <span class="spacer" style="flex:1"></span>
+            <button class="btn sm" id="btnCopy">复制</button>
+            <button class="btn sm" id="btnTxt">TXT</button>
+            <button class="btn sm" id="btnDoc">Word</button>
+            <button class="btn sm no-print" id="btnPdf">打印/PDF</button>
+          </div>
+          <div id="preview"></div>
+          <div class="warnbox" id="conflictBox" style="display:none"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <details class="help" style="margin-top:16px">
+    <summary>这个工具怎么判断"该填哪里"和"你给的内容属于哪一项"</summary>
+    <div class="hb">
+      <b>1. 找位置</b>：先扫占位符语法（精确），再扫填空横线与「标签：」空行（按上下文推断字段名），并自动合并同名占位符，同一字段出现多次会一起填。<br>
+      <b>2. 认内容</b>：先看你有没有写「标签：值」（标签与字段名做同义词/包含/编辑距离打分），再按字段语义类型（人名、电话、邮箱、身份证、日期、金额、地址、单位、职位…）用格式规则从自由文本里抽取，并记录每条匹配的<b>依据</b>。<br>
+      <b>3. 不猜</b>：匹配不上的字段留空并标红，绝不编造；同一个值被多个字段使用时会提示你确认。<br>
+      <b>4. 数据不出本机</b>：全部解析在你的浏览器里完成，模板与内容不会上传到任何服务器；「我的模板」存在本机浏览器中。
+    </div>
+  </details>
+</div>
+
+<!-- 对话框 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <h3 id="dlgTitle">标题</h3>
+    <div class="mb" id="dlgBody"></div>
+    <div class="mf">
+      <button class="btn" id="dlgCancel">取消</button>
+      <button class="btn primary" id="dlgOk">确定</button>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+/* ===========================================================
+ * 模板快捷套用工具 · 核心引擎（纯函数，可在浏览器与 Node 中运行）
+ * 职责：① 解析模板结构、识别待填位置  ② 解析用户输入并匹配到字段
+ * =========================================================== */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root) root.TplEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  /* ---------- 常用姓氏（用于人名识别校验） ---------- */
+  var SURNAMES =
+    '赵钱孙李周吴郑王冯陈褚蒋沈韩杨朱秦尤许何吕施张孔曹严华金魏陶姜戚谢邹喻柏水窦章云苏潘葛奚范彭郎鲁韦昌马苗凤花方俞任袁柳鲍史唐费廉岑薛雷贺倪汤滕殷罗毕郝邬安常乐于时傅皮卞齐康伍余元卜顾孟平黄和穆萧尹姚邵湛汪祁毛禹狄米贝明臧计伏成戴谈宋茅庞熊纪舒屈项祝董梁杜阮蓝闵席季麻强贾路娄危江童颜郭梅盛林刁钟徐邱骆高夏蔡田樊胡凌霍虞万支柯管卢莫房裘缪干解应宗丁宣邓郁单杭洪包诸左石崔吉龚程邢滑裴陆荣翁荀羊惠甄曲封芮羿储靳汲松井段富巫乌焦巴弓牧隗山谷车侯全班仰秋仲伊宫宁仇栾暴甘厉戎祖武符刘景詹束龙叶幸司韶黎蓟薄印宿白怀蒲邰从鄂索咸籍赖卓蔺屠蒙池乔阴胥能苍双闻莘党翟谭贡劳逮姬申扶堵冉宰郦雍桑桂濮牛寿通边扈燕冀郑浦尚农温别庄晏柴瞿阎充慕连茹习宦艾鱼容向古易慎戈廖庾终暨居衡步都耿满弘匡国文寇广禄阙东欧殳沃利蔚越隆师巩聂晁勾敖融冷訾辛阚那简饶空曾毋沙养鞠须丰巢关蒯相查后荆红游竺权逮盖益桓公';
+  var SURNAME_SET = {};
+  for (var i = 0; i < SURNAMES.length; i++) SURNAME_SET[SURNAMES.charAt(i)] = true;
+
+  /* ---------- 字段语义类型 ---------- */
+  var TYPES = {
+    text:     { label: '文本', color: '#64748b' },
+    name:     { label: '人名', color: '#7c3aed' },
+    entity:   { label: '单位', color: '#0891b2' },
+    phone:    { label: '电话', color: '#0d9488' },
+    email:    { label: '邮箱', color: '#2563eb' },
+    idcard:   { label: '证件号', color: '#b45309' },
+    date:     { label: '日期', color: '#c026d3' },
+    money:    { label: '金额', color: '#ca8a04' },
+    gender:   { label: '性别', color: '#db2777' },
+    age:      { label: '年龄', color: '#ea580c' },
+    address:  { label: '地址', color: '#16a34a' },
+    school:   { label: '学校', color: '#4338ca' },
+    major:    { label: '专业', color: '#9333ea' },
+    degree:   { label: '学历', color: '#0e7490' },
+    position: { label: '职位', color: '#be123c' },
+    account:  { label: '账号', color: '#166534' },
+    code:     { label: '编号', color: '#57534e' },
+    quantity: { label: '数量', color: '#a16207' },
+    url:      { label: '网址', color: '#1d4ed8' },
+    remark:   { label: '备注', color: '#6b7280' }
+  };
+
+  /* 字段名关键词 → 语义类型（按优先级从上到下） */
+  var TYPE_KEYWORDS = [
+    ['phone',    ['电话', '手机', '手机号', '联系电话', '联系方式', '座机', '联系电话号码', '电话号码', 'tel', 'phone', 'mobile']],
+    ['email',    ['邮箱', '电子邮件', '电子信箱', '邮件地址', 'email', 'mail', 'e-mail']],
+    ['idcard',   ['身份证', '身份证号', '身份证号码', '证件号', '证件号码', '护照号', '统一社会信用代码', '税号']],
+    ['date',     ['日期', '时间', '年月日', '签署日', '签订日', '生效日', '到期日', '出生日期', '生日', 'date', 'deadline', '期限']],
+    ['money',    ['金额', '价格', '总价', '单价', '费用', '款项', '价款', '报酬', '工资', '薪水', '预算', '合计', '小写金额', '大写金额', 'amount', 'price']],
+    ['gender',   ['性别', 'gender', 'sex']],
+    ['age',      ['年龄', '年纪', 'age']],
+    ['address',  ['地址', '住址', '所在地', '通讯地址', '联系地址', '收货地址', '办公地址', '户籍地', '籍贯', 'address']],
+    ['school',   ['学校', '院校', '毕业院校', '母校', '就读学校', 'school', 'university']],
+    ['major',    ['专业', '所学专业', 'major']],
+    ['degree',   ['学历', '学位', '最高学历', 'degree', 'education']],
+    ['position', ['职位', '职务', '岗位', '职称', '头衔', 'position', 'title']],
+    ['account',  ['账号', '帐号', '账户', '卡号', '银行卡', '开户行', '开户银行', '收款账户', 'account']],
+    ['url',      ['网址', '网站', '链接', '主页', 'url', 'website', 'link']],
+    ['code',     ['编号', '序号', '单号', '合同号', '订单号', '工号', '批次号', '流水号', 'code', 'no', 'number']],
+    ['quantity', ['数量', '件数', '个数', '份数', '人数', '台数', '数量合计', 'quantity', 'qty']],
+    ['name',     ['姓名', '名字', '真实姓名', '申请人', '本人', '法定代表人', '法人代表', '联系人', '经办人', '代理人', '收款人', '收件人', '签署人', '签字', '签名', '开户人', '户名', '负责人', '学生姓名', '客户姓名', 'name']],
+    ['entity',   ['公司', '单位', '企业', '机构', '组织', '主体', '甲方', '乙方', '丙方', '买方', '卖方', '供方', '需方', '委托方', '受托方', '学校名称', '店铺', '部门', 'company']],
+    ['remark',   ['备注', '说明', '其他', '补充', '事由', '原因', '内容', '摘要', 'remark', 'note', 'memo']]
+  ];
+
+  /* 同义词组：用于字段名与用户输入标签的模糊对应 */
+  var SYNONYMS = [
+    ['姓名', '名字', '真名', '称呼', '人名', 'name', '名称'],
+    ['电话', '手机', '手机号', '联系电话', '联系方式', '号码', 'tel', 'phone', 'mobile'],
+    ['邮箱', '邮件', 'email', 'mail', '电子邮箱', '电子信箱'],
+    ['公司', '单位', '企业', '机构', '公司名称', '单位名称', '甲方', '乙方', 'company'],
+    ['地址', '住址', '所在地', '详细地址', '通讯地址', '联系地址', 'address'],
+    ['日期', '时间', '年月日', 'date', '日期时间'],
+    ['金额', '价格', '总价', '费用', '款项', '价款', 'amount', 'price', '钱'],
+    ['性别', 'gender', 'sex'],
+    ['年龄', '年纪', 'age', '岁数'],
+    ['身份证', '身份证号', '身份证号码', '证件号', '证件号码', 'idcard', 'id'],
+    ['职位', '职务', '岗位', '头衔', 'position', 'title'],
+    ['学历', '学位', 'degree', 'education'],
+    ['学校', '院校', '毕业院校', 'school', '大学'],
+    ['专业', '所学专业', 'major'],
+    ['账号', '账户', '卡号', 'account'],
+    ['编号', '序号', '单号', 'code', 'no'],
+    ['数量', '件数', '个数', 'quantity', 'qty'],
+    ['网址', '网站', '链接', 'url', 'website'],
+    ['备注', '说明', '补充', 'remark', 'note']
+  ];
+  var SYN_MAP = {}; // 词 -> 组内所有词
+  SYNONYMS.forEach(function (group) {
+    group.forEach(function (w) {
+      SYN_MAP[w] = SYN_MAP[w] || [];
+      group.forEach(function (w2) { if (w2 !== w && SYN_MAP[w].indexOf(w2) < 0) SYN_MAP[w].push(w2); });
+    });
+  });
+
+  /* 不应当被当作「待填字段」的词 */
+  var NON_FIELD = ['盖章', '公章', '签字', '签名', '手印', '必填', '选填', '可选', '示例', '样例', '说明仅作参考', '略', '此处', '如有', '注'];
+
+  /* 识别人名时的停用词 */
+  var NAME_STOP = ['公司', '单位', '电话', '邮箱', '地址', '日期', '金额', '备注', '姓名', '性别', '年龄', '你好', '谢谢',
+    '我们', '你们', '他们', '自己', '今天', '明天', '现在', '然后', '可以', '已经', '北京', '上海', '广州', '深圳',
+    '杭州', '大学', '学院', '中学', '先生', '女士', '小姐', '经理', '主管', '总监', '工程', '项目', '产品', '服务',
+    '合同', '协议', '通知', '内容', '以上', '如下', '以下', '合作', '欢迎', '联系', '微信', '工作', '时间', '问题',
+    '需要', '进行', '通过', '因为', '所以', '如果', '但是', '而且', '这里', '那里', '什么', '怎么', '姓名是'];
+
+  /* ============ 工具函数 ============ */
+  function norm(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\s\u3000]+/g, '')
+      .replace(/[：:；;，,。\.、\/\\|]+$/g, '')
+      .replace(/^[：:；;，,。\.、\/\\|]+/g, '')
+      .toLowerCase();
+  }
+
+  function stripHint(rawName) {
+    var name = String(rawName || '');
+    var hint = '';
+    var m = name.match(/[（(]([^（()）]{1,30})[)）]\s*$/);
+    if (m) { hint = m[1].trim(); name = name.slice(0, m.index); }
+    name = name.replace(/^(请填写|请填|填写|请输入|输入|此处填写|此处|待填|填空|填写内容)[:：\s]*/, '');
+    name = name.replace(/^(以下|下列)?\s*/, '');
+    name = name.replace(/[\s\u3000]+/g, '');
+    name = name.replace(/[：:；;，,。\.、\/\\]+$/g, '');
+    name = name.replace(/^[【\[{(（<]+/, '').replace(/[】\]})）>]+$/, '');
+    return { name: name.trim(), hint: hint };
+  }
+
+  function isNonField(name) {
+    var n = norm(name);
+    if (!n) return true;
+    for (var i = 0; i < NON_FIELD.length; i++) {
+      if (n === norm(NON_FIELD[i])) return true;
+    }
+    return false;
+  }
+
+  /* ============ ① 模板解析：识别待填位置 ============ */
+  function extractFields(template, options) {
+    var opt = Object.assign({
+      mustache: true,
+      dollar: true,
+      angle: true,
+      cjkBracket: true,      // 【】
+      squareBracket: true,   // []
+      blank: true,           // ____ / ＿＿＿
+      colonEmpty: true,      // 姓名：
+      parenKeyword: true,    // （姓名）此类只在内部为已知字段词时识别
+      singleBrace: false     // {字段} 默认关闭（易与代码/JSON 冲突）
+    }, options || {});
+
+    var text = String(template || '');
+    var cands = [];
+    var m;
+
+    function pushCand(start, end, raw, inner, kind, priority, conf) {
+      var info = stripHint(inner);
+      var name = info.name || inner;
+      if (isNonField(name)) return;
+      if (!name || name.length > 40) return;
+      cands.push({
+        start: start, end: end, raw: raw, name: name, hint: info.hint,
+        kind: kind, priority: priority, conf: conf
+      });
+    }
+
+    // 1) {{字段}}
+    if (opt.mustache) {
+      var re = /\{\{([^{}\n]{1,40})\}\}/g;
+      while ((m = re.exec(text))) pushCand(m.index, m.index + m[0].length, m[0], m[1], 'mustache', 100, 'high');
+    }
+    // 2) ${字段}
+    if (opt.dollar) {
+      var re2 = /\$\{([^{}\n]{1,40})\}/g;
+      while ((m = re2.exec(text))) pushCand(m.index, m.index + m[0].length, m[0], m[1], 'dollar', 96, 'high');
+    }
+    // 3) <<字段>>
+    if (opt.angle) {
+      var re3 = /<<([^<>\n]{1,40})>>/g;
+      while ((m = re3.exec(text))) pushCand(m.index, m.index + m[0].length, m[0], m[1], 'angle', 92, 'high');
+    }
+    // 4) 【字段】
+    if (opt.cjkBracket) {
+      var re4 = /【([^【】\n]{1,30})】/g;
+      while ((m = re4.exec(text))) pushCand(m.index, m.index + m[0].length, m[0], m[1], 'cjkBracket', 86, 'high');
+    }
+    // 5) [字段]
+    if (opt.squareBracket) {
+      var re5 = /\[([^\[\]\n]{1,40})\]/g;
+      while ((m = re5.exec(text))) {
+        var inner = m[1];
+        var after = text.charAt(m.index + m[0].length);
+        if (after === '(' || after === '[') continue;             // markdown 链接 / 图片
+        if (/^(\s*[xX✓✔]?\s*|\d+|https?:\/\/.*|url|link)$/.test(inner)) continue; // 复选框 / 序号 / 链接
+        if (/^[\d\s\-\.,:]+$/.test(inner)) continue;              // 纯数字与符号
+        if (/https?:\/\//.test(inner)) continue;
+        pushCand(m.index, m.index + m[0].length, m[0], inner, 'squareBracket', 70, 'medium');
+      }
+    }
+    // 6) 单个 {字段}
+    if (opt.singleBrace) {
+      var re6 = /(?<!\{)\{([^{}\n]{1,30})\}(?!\})/g;
+      while ((m = re6.exec(text))) {
+        var inn = m[1];
+        if (/^[\d\s\-+|&*\/\\]+$/.test(inn)) continue;
+        if (/^[a-z_][a-z0-9_]*$/i.test(inn) && !/[\u4e00-\u9fa5]/.test(inn) && text.length < 40) continue;
+        pushCand(m.index, m.index + m[0].length, m[0], inn, 'singleBrace', 60, 'low');
+      }
+    }
+    // 7) 填空横线 ____ ＿＿＿（含 ____年__月__日 组合式日期空）
+    if (opt.blank) {
+      var re7 = /(_{2,}|＿{2,}|﹍{2,}|—{3,}|–{3,})/g;
+      while ((m = re7.exec(text))) {
+        var bStart = m.index, bEnd = m.index + m[0].length;
+        var dateM = text.slice(bStart).match(/^(_{2,}|＿{2,})\s*年\s*(_{1,}|＿{1,})?\s*月\s*(_{1,}|＿{1,})?\s*日/);
+        if (dateM) {
+          bEnd = bStart + dateM[0].length;
+          var dateLabel = labelBefore(text, bStart);
+          cands.push({
+            start: bStart, end: bEnd, raw: text.slice(bStart, bEnd),
+            name: dateLabel.name || '日期', hint: '日期格式', kind: 'blank-date', priority: 62, conf: 'medium'
+          });
+          re7.lastIndex = bEnd;
+          continue;
+        }
+        var labelInfo = labelBefore(text, bStart);
+        var bname = labelInfo.name, bhint = labelInfo.hint;
+        if (!bname) {
+          bname = '空白处' + (countKind(cands, 'blank') + 1);
+          bhint = contextHint(text, bStart, bEnd);
+        }
+        if (bname.length > 40) continue;
+        cands.push({
+          start: bStart, end: bEnd, raw: text.slice(bStart, bEnd),
+          name: bname, hint: bhint || '', kind: 'blank', priority: 58, conf: 'medium'
+        });
+      }
+    }
+    // 8) 标签后为空（姓名：/ 甲方（盖章）：）
+    if (opt.colonEmpty) {
+      var re8 = /([^\s\u3000：:【】\[\]{}<>\/\\\n]{1,20})[：:][ \t\u3000]*(?=\n|$)/g;
+      var colonHits = [];
+      while ((m = re8.exec(text))) {
+        var label = m[1];
+        if (/^[\d\s\-\.,]+$/.test(label)) continue;
+        if (/先生|女士|小姐|亲爱的|大家|各位|同志/.test(label)) continue; // 称谓不是字段
+        colonHits.push({ label: label, pos: m.index + m[1].length + 1, at: m.index });
+      }
+      var formLike = colonHits.length >= 3; // 表单类文档可放宽
+      colonHits.forEach(function (hit) {
+        var info = stripHint(hit.label);
+        var lname = info.name || hit.label;
+        if (isNonField(lname)) return;
+        var prevNL = text.lastIndexOf('\n', hit.at - 1);
+        var lineHead = text.slice(prevNL + 1, hit.at).trim();
+        var afterLine = text.slice(hit.at + 1).replace(/^[^\n]*\n/, '');
+        var nextLine = (afterLine.split('\n')[0] || '').trim();
+        if (/^([-*+•·>]|\d+[.、)])\s+/.test(nextLine)) return; // 后面是列表 → 判定为标题
+        if (/^#{1,6}\s/.test(text.slice(prevNL + 1).split('\n')[0])) return;
+        if (inferType(lname) === 'text') {
+          var limit = formLike ? 10 : 6;
+          if (lname.length > limit) return;
+          if (/各位|大家|亲爱的|尊敬|关于|如下|以下|注意|事项|清单|目录|通知|总结|要求|原则|说明如下|附件|议程|参会|会议纪要|背景|目标|范围|流程|目录/.test(lname)) return;
+          if (hit.pos >= text.length && lineHead === lname + '：') { /* 文档末尾空标签，保留 */ }
+        }
+        pushCand(hit.pos, hit.pos, '', lname, 'colon', 50, inferType(lname) === 'text' ? 'low' : 'medium');
+      });
+    }
+    // 9) （字段）—— 仅当内部是已知字段词
+    if (opt.parenKeyword) {
+      var re9 = /[（(]([^（()）\n]{1,12})[)）]/g;
+      while ((m = re9.exec(text))) {
+        var kw = norm(m[1]);
+        if (isKnownFieldWord(kw) && !isNonField(kw)) {
+          pushCand(m.index, m.index + m[0].length, m[0], m[1], 'paren', 45, 'low');
+        }
+      }
+    }
+
+    cands.sort(function (a, b) {
+      if (b.priority !== a.priority) return b.priority - a.priority;
+      if (a.start !== b.start) return a.start - b.start;
+      return (b.end - b.start) - (a.end - a.start);
+    });
+
+    // 去重叠
+    var accepted = [];
+    cands.forEach(function (c) {
+      for (var i = 0; i < accepted.length; i++) {
+        var a = accepted[i];
+        if (c.start === c.end) { // 插入型
+          if (c.start > a.start && c.start < a.end) return;
+          if (c.start === a.start) return;
+        } else if (a.start === a.end) {
+          if (a.start > c.start && a.start < c.end) return;
+          if (a.start === c.start) return;
+        } else if (c.start < a.end && a.start < c.end) {
+          return;
+        }
+      }
+      accepted.push(c);
+    });
+    accepted.sort(function (a, b) { return a.start - b.start; });
+
+    // 按字段名归组
+    var fields = [];
+    var byKey = {};
+    accepted.forEach(function (c) {
+      var key = norm(c.name) || ('__anon' + c.start);
+      var f = byKey[key];
+      if (!f) {
+        f = byKey[key] = {
+          id: 'f' + (fields.length + 1),
+          name: c.name,
+          hint: c.hint || '',
+          type: inferType(c.name),
+          confidence: c.conf,
+          kind: c.kind,
+          occurrences: []
+        };
+        fields.push(f);
+      }
+      if (!f.hint && c.hint) f.hint = c.hint;
+      if (confRank(c.conf) > confRank(f.confidence)) f.confidence = c.conf;
+      f.occurrences.push({ start: c.start, end: c.end, raw: c.raw });
+    });
+
+    return fields;
+  }
+
+  function confRank(c) { return c === 'high' ? 3 : c === 'medium' ? 2 : 1; }
+
+  function countKind(cands, kind) {
+    var n = 0;
+    for (var i = 0; i < cands.length; i++) if (cands[i].kind === kind) n++;
+    return n;
+  }
+
+  /* 无标签空白处：取上下文作为填写提示 */
+  function contextHint(text, s, e) {
+    var before = String(text).slice(Math.max(0, s - 14), s).replace(/[\n\r]+/g, ' ').trim();
+    var after = String(text).slice(e, e + 14).replace(/[\n\r]+/g, ' ').trim();
+    var h = (before ? before + ' …… ' : '') + (after || '');
+    return h.trim().slice(0, 40);
+  }
+
+  /* 取横线/空白前方的标签文字（不吞掉占位符和虚词前的正文） */
+  var LABEL_VERBS = '于为是在由向从给和及与拟将了';
+
+  function labelBefore(text, pos) {
+    var head = text.slice(Math.max(0, pos - 26), pos);
+    // 在最近的换行/句末标点/空格之后截断
+    var cut = Math.max(
+      head.lastIndexOf('\n'), head.lastIndexOf('\t'),
+      head.lastIndexOf('。'), head.lastIndexOf('；'), head.lastIndexOf('！'),
+      head.lastIndexOf('？'), head.lastIndexOf('，'), head.lastIndexOf(' ')
+    );
+    var seg = head.slice(cut + 1);
+    // 去掉紧邻的占位符写法，避免把占位符当成标签的一部分
+    seg = seg.replace(/\{\{[^{}]*\}\}|\$\{[^{}]*\}|<<[^<>]*>>|【[^【】]*】|\[[^\[\]]*\]/g, '');
+    seg = seg.replace(/[\s\u3000]+$/, '').replace(/[：:]+$/, '');
+    seg = seg.replace(/^.*[，,。；;！!？?、]/, '');
+    var info = stripHint(seg);
+    var name = info.name || '';
+    // 只保留最后一个虚词/介词之后的部分（「贵司拟于」→ 空，「所在城市」→「城市」）
+    var lastVb = -1;
+    for (var i = 0; i < name.length; i++) {
+      if (LABEL_VERBS.indexOf(name.charAt(i)) >= 0) lastVb = i;
+    }
+    if (lastVb >= 0) name = name.slice(lastVb + 1);
+    if (name.length > 8) name = name.slice(-8);
+    if (/^(的|了|是|在|和|与|及|或|共|为|每个|各)$/.test(name)) name = '';
+    if (/^[于为是在由向从给和及与拟将了的]+$/.test(name)) name = '';
+    return { name: name || '', hint: info.hint || '' };
+  }
+
+  function isKnownFieldWord(word) {
+    for (var i = 0; i < TYPE_KEYWORDS.length; i++) {
+      var kws = TYPE_KEYWORDS[i][1];
+      for (var j = 0; j < kws.length; j++) {
+        if (kws[j] === word) return true;
+      }
+    }
+    return false;
+  }
+
+  function inferType(name) {
+    var n = norm(name);
+    if (!n) return 'text';
+    for (var i = 0; i < TYPE_KEYWORDS.length; i++) {
+      var type = TYPE_KEYWORDS[i][0], kws = TYPE_KEYWORDS[i][1];
+      for (var j = 0; j < kws.length; j++) {
+        var kw = kws[j];
+        if (n === kw) return type;
+        if (kw.length >= 2 && n.indexOf(kw) >= 0) return type;
+      }
+    }
+    return 'text';
+  }
+
+  /* ============ ② 用户输入解析：键值对 ============ */
+  function parseKeyValues(input) {
+    var text = String(input || '');
+    var pairs = [];
+    // 逐行「标签：值」
+    var lineRe = /^[ \t\u3000>*\-•·]*([^：:=\n]{1,30}?)[ \t]*[：:=][ \t]*([^\n]+)$/gm;
+    var m;
+    while ((m = lineRe.exec(text))) {
+      var key = m[1].replace(/^[>*\-•·\s]+/, '').trim();
+      var val = m[2].trim();
+      if (!key || !val) continue;
+      // 截断：值后面又出现「另一个字段名 / 标签：」时只取前面部分
+      var chunks = val.split(/[，,；;]/);
+      var kept = [chunks[0]];
+      for (var ci = 1; ci < chunks.length; ci++) {
+        var chunk = chunks[ci].trim();
+        if (!chunk) continue;
+        var head = chunk.split(/[：:\s]/)[0];
+        if (/[：:]/.test(chunk.slice(0, 16)) || inferType(head) !== 'text') break;
+        kept.push(chunk);
+      }
+      val = kept.join('，').replace(/[，,；;]+$/, '').trim();
+      if (!val) continue;
+      pairs.push({ key: key, value: val, index: m.index, source: 'labeled-line' });
+    }
+    return pairs;
+  }
+
+  /* 中文片段切分（用于无标签自由文本） */
+  function tokenize(text) {
+    var parts = String(text || '')
+      .replace(/(姓名|名字|电话|手机号?|邮箱|地址|公司|单位|日期|金额|性别|年龄|身份证号?|职位|职务|岗位|学校|学历|专业|账号|账号|编号|数量|备注)[：:]/g, '｜$1：')
+      .split(/[｜\n\r,，。;；!！?？、\t\u3000]+/)
+      .map(function (s) { return s.trim(); })
+      .filter(function (s) { return s.length > 0; });
+    return parts;
+  }
+
+  /* ============ ③ 字段匹配：名称相似度 ============ */
+  function editDistance(a, b) {
+    a = a || ''; b = b || '';
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur[0] = i;
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(
+          prev[j] + 1,
+          cur[j - 1] + 1,
+          prev[j - 1] + (a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1)
+        );
+      }
+      for (j = 0; j <= b.length; j++) prev[j] = cur[j];
+    }
+    return prev[b.length];
+  }
+
+  function nameScore(a, b) {
+    var x = norm(a), y = norm(b);
+    if (!x || !y) return 0;
+    if (x === y) return 1;
+    var best = 0;
+    // 同义词
+    var syn = SYN_MAP[x] || [];
+    for (var i = 0; i < syn.length; i++) {
+      if (norm(syn[i]) === y) { best = Math.max(best, 0.92); }
+    }
+    var synY = SYN_MAP[y] || [];
+    for (var k = 0; k < synY.length; k++) {
+      if (norm(synY[k]) === x) { best = Math.max(best, 0.92); }
+    }
+    // 包含关系
+    if (x.length >= 2 && y.length >= 2 && (x.indexOf(y) >= 0 || y.indexOf(x) >= 0)) {
+      var ratio = Math.min(x.length, y.length) / Math.max(x.length, y.length);
+      best = Math.max(best, 0.7 + 0.2 * ratio);
+    }
+    // 编辑距离
+    var dist = editDistance(x, y);
+    var sim = 1 - dist / Math.max(x.length, y.length);
+    best = Math.max(best, sim * 0.9);
+    return Math.min(best, 0.99);
+  }
+
+  /* ============ ④ 按语义类型从自由文本抽取 ============ */
+  var EXTRACTORS = {
+    phone: function (t) {
+      var m = t.match(/1[3-9]\d{9}/);
+      if (m) return { value: m[0], evidence: '按手机号格式识别', conf: 'high' };
+      m = t.match(/0\d{2,3}[- ]?\d{7,8}(?!\d)/);
+      if (m) return { value: m[0], evidence: '按固定电话格式识别', conf: 'medium' };
+      return null;
+    },
+    email: function (t) {
+      var m = t.match(/[\w.+\-]+@[\w\-]+(\.[\w\-]+)+/);
+      if (m) return { value: m[0], evidence: '按邮箱格式识别', conf: 'high' };
+      return null;
+    },
+    idcard: function (t) {
+      var m = t.match(/[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]/);
+      if (m) return { value: m[0].toUpperCase(), evidence: '按 18 位身份证号格式识别', conf: 'high' };
+      m = t.match(/[A-Za-z]\d{7,17}/);
+      if (m) return { value: m[0], evidence: '按护照号格式识别', conf: 'low' };
+      return null;
+    },
+    date: function (t) {
+      var m = t.match(/(\d{4})\s*[年\-\/\.]\s*(\d{1,2})\s*[月\-\/\.]\s*(\d{1,2})\s*日?/);
+      if (m) {
+        var mm = ('0' + m[2]).slice(-2), dd = ('0' + m[3]).slice(-2);
+        return { value: m[0].trim(), norm: m[1] + '-' + mm + '-' + dd, evidence: '按日期格式识别', conf: 'high' };
+      }
+      m = t.match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);
+      if (m) return { value: m[0].replace(/\s/g, ''), evidence: '按年月格式识别', conf: 'medium' };
+      return null;
+    },
+    money: function (t) {
+      var m = t.match(/[¥￥]\s*\d[\d,]*(?:\.\d{1,2})?/);
+      if (m) return { value: m[0].replace(/\s/g, ''), evidence: '按金额符号识别', conf: 'high' };
+      m = t.match(/\d[\d,]*(?:\.\d{1,2})?\s*(?:万元|元|块|人民币)/);
+      if (m) return { value: m[0].trim(), evidence: '按金额格式识别', conf: 'high' };
+      return null;
+    },
+    gender: function (t) {
+      var m = t.match(/(?:性别|gender)[：:\s]*([男女])/i);
+      if (m) return { value: m[1], evidence: '按「性别：」标签识别', conf: 'high' };
+      m = t.match(/(?:^|[^\u4e00-\u9fa5])([男女])(?:性|生|士|，|,|。|\s|$)/);
+      if (m) return { value: m[1], evidence: '按上下文性别词识别', conf: 'medium' };
+      return null;
+    },
+    age: function (t) {
+      var m = t.match(/(?:年龄|年纪)[：:\s]*(\d{1,3})/);
+      if (m) return { value: m[1], evidence: '按「年龄」标签识别', conf: 'high' };
+      m = t.match(/(\d{1,3})\s*岁/);
+      if (m) return { value: m[1], evidence: '按「N岁」识别', conf: 'medium' };
+      return null;
+    },
+    address: function (t) {
+      var m = t.match(/[\u4e00-\u9fa5]{2,10}(?:省|自治区|特别行政区)?[\u4e00-\u9fa5]{0,10}(?:市|自治州)[\u4e00-\u9fa5]{0,10}(?:区|县|市)[\u4e00-\u9fa50-9\-]{0,30}(?:路|街|道|巷|号|弄|楼|室|栋|村|镇)[\u4e00-\u9fa50-9\-号栋室楼层]{0,20}/);
+      if (m) return { value: m[0], evidence: '按省市区+门牌格式识别', conf: 'high' };
+      m = t.match(/(?:地址|住址|所在地)[：:\s]*([^\n，,。；;]{3,40})/);
+      if (m) return { value: m[1].trim(), evidence: '按「地址」标签识别', conf: 'high' };
+      return null;
+    },
+    school: function (t) {
+      var m = t.match(/[\u4e00-\u9fa5]{2,15}(?:大学|学院|中学|小学|职业技术学校|职业学院)/);
+      if (m) return { value: m[0], evidence: '按院校名称格式识别', conf: 'high' };
+      return null;
+    },
+    degree: function (t) {
+      var m = t.match(/(博士研究生|硕士研究生|博士|硕士|研究生|本科|大专|专科|中专|高中|初中|学士)/);
+      if (m) return { value: m[0], evidence: '按学历词识别', conf: 'medium' };
+      return null;
+    },
+    position: function (t) {
+      var m = t.match(/(?:职位|职务|岗位|职称)[：:\s]*([^\n，,。；;]{1,20})/);
+      if (m) return { value: m[1].trim(), evidence: '按「职位」标签识别', conf: 'high' };
+      var TITLE = '(?:经理|主管|总监|工程师|专员|主任|总裁|董事长|设计师|顾问|会计|出纳|老师|教师|医生|护士|律师|助理|分析师|架构师|组长|部长|科长|处长|校长)';
+      // 先按标点/连接词切段，避免把前文吞进职衔
+      var segs = String(t).split(/[，,。；;、\n\r\t\u3000：:！!？?]+|做|干|担任|作为|现任|从事|负责|在|是|当/);
+      for (var i = 0; i < segs.length; i++) {
+        var seg = segs[i].trim();
+        if (!seg) continue;
+        var mm = seg.match(new RegExp('([\\u4e00-\\u9fa5]{1,6}' + TITLE + ')$'));
+        if (mm) return { value: mm[1], evidence: '按职务词识别', conf: 'medium' };
+        mm = seg.match(new RegExp('([\\u4e00-\\u9fa5]{1,6}' + TITLE + ')'));
+        if (mm) return { value: mm[1], evidence: '按职务词识别', conf: 'medium' };
+      }
+      return null;
+    },
+    entity: function (t) {
+      var SUF = '(?:股份有限公司|有限责任公司|有限公司|集团公司|集团|公司|工作室|事务所|研究院|研究所|中心|协会|学校|医院|银行|酒店|工厂|厂)';
+      var segs = String(t).split(/[，,。；;、\n\r\t\u3000：:！!？?]+/);
+      for (var i = 0; i < segs.length; i++) {
+        var seg = segs[i].trim();
+        var mm = seg.match(new RegExp('([\\u4e00-\\u9fa5A-Za-z0-9（）()·]{2,30}' + SUF + ')'));
+        if (!mm) continue;
+        var nameStr = mm[1];
+        // 去掉粘连的引导词（每次去掉后仍需保留足够长度）
+        var prev;
+        do {
+          prev = nameStr;
+          var stripped = nameStr.replace(/^(这次|那次|这个|那个|这家|那家|一家|我们|他们|她们|你们|以及|和|与|跟|是|在|由|对|向|从|到|给|叫|签|的|了)+/, '');
+          if (stripped !== nameStr && stripped.length >= 4) nameStr = stripped;
+        } while (nameStr !== prev);
+        return { value: nameStr, evidence: '按企业/机构名称格式识别', conf: 'high' };
+      }
+      return null;
+    },
+    name: function (t) {
+      var m = t.match(/(?:姓名|名字|我叫|本人|申请人|联系人|签署人|姓名是)[：:是为\s]*([\u4e00-\u9fa5·]{2,6})/);
+      if (m) return { value: m[1], evidence: '按「姓名」标签识别', conf: 'high' };
+      // 自由文本：找姓氏开头、2-4 字的片段
+      var parts = tokenize(t);
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i].replace(/^(我是|我叫|本人|姓名)/, '').replace(/[。，,；;]$/, '');
+        if (/^[\u4e00-\u9fa5·]{2,4}$/.test(p)) {
+          if (SURNAME_SET[p.charAt(0)] && NAME_STOP.indexOf(p) < 0) {
+            return { value: p, evidence: '按姓氏+自由文本识别', conf: 'low' };
+          }
+        }
+      }
+      return null;
+    },
+    account: function (t) {
+      var m = t.match(/(?:账号|帐号|账户|卡号|开户行|开户银行|收款账户)[：:\s]*([^\n，,。；;]{3,40})/);
+      if (m) return { value: m[1].trim(), evidence: '按账户标签识别', conf: 'high' };
+      m = t.match(/\b\d{10,25}\b/);
+      if (m) return { value: m[0], evidence: '按长数字串识别', conf: 'low' };
+      return null;
+    },
+    code: function (t) {
+      var m = t.match(/(?:编号|序号|单号|合同号|订单号|工号)[：:\s]*([A-Za-z0-9\-#]{2,30})/);
+      if (m) return { value: m[1], evidence: '按编号标签识别', conf: 'high' };
+      return null;
+    },
+    quantity: function (t) {
+      var m = t.match(/(\d{1,6})\s*(个|件|份|台|人|套|张|只|箱|本|次)/);
+      if (m) return { value: m[1], evidence: '按数量词识别', conf: 'medium' };
+      return null;
+    },
+    url: function (t) {
+      var m = t.match(/https?:\/\/[^\s，,。；;""'']+/);
+      if (m) return { value: m[0], evidence: '按网址格式识别', conf: 'high' };
+      return null;
+    },
+    remark: function (t) {
+      var m = t.match(/(?:备注|说明|补充)[：:\s]*([^\n]{1,60})/);
+      if (m) return { value: m[1].trim(), evidence: '按「备注」标签识别', conf: 'high' };
+      return null;
+    }
+  };
+
+  /* ============ ⑤ 主流程：把用户输入匹配到字段 ============ */
+  function autoFill(fields, input, preset) {
+    var text = String(input || '');
+    var pairs = parseKeyValues(text);
+    var usedPairIdx = {};
+    var results = {};
+
+    function assign(field, value, conf, evidence, source) {
+      results[field.id] = {
+        fieldId: field.id, value: String(value).trim(), confidence: conf,
+        evidence: evidence, source: source
+      };
+    }
+
+    // 1) 预设值优先
+    (fields || []).forEach(function (f) {
+      if (preset && preset[f.id] != null && String(preset[f.id]).trim() !== '') {
+        assign(f, preset[f.id], 'manual', '手动填写', 'manual');
+      }
+    });
+
+    // 2) 标签键值对匹配
+    (fields || []).forEach(function (f) {
+      if (results[f.id]) return;
+      var best = null, bestScore = 0, bestIdx = -1;
+      pairs.forEach(function (p, idx) {
+        if (usedPairIdx[idx]) return;
+        var sc = nameScore(f.name, p.key);
+        if (sc > bestScore) { bestScore = sc; best = p; bestIdx = idx; }
+      });
+      if (best && bestScore >= 0.75) {
+        usedPairIdx[bestIdx] = true;
+        assign(f, best.value, bestScore >= 0.92 ? 'high' : 'medium',
+          '与输入中的「' + best.key + '」对应', 'pair');
+      }
+    });
+
+    // 3) 同类型多字段时，先按输入顺序分配剩余键值对（宽松匹配）
+    (fields || []).forEach(function (f) {
+      if (results[f.id]) return;
+      if (f.type === 'text') return;
+      var bestIdx = -1, bestScore = 0;
+      pairs.forEach(function (p, idx) {
+        if (usedPairIdx[idx]) return;
+        var kt = inferType(p.key);
+        if (kt === f.type) { bestIdx = idx; bestScore = 0.8; }
+      });
+      if (bestIdx >= 0) {
+        usedPairIdx[bestIdx] = true;
+        assign(f, pairs[bestIdx].value, 'medium', '按字段类型与「' + pairs[bestIdx].key + '」对应', 'pair-type');
+      }
+    });
+
+    // 4) 按语义类型从整段文本抽取
+    (fields || []).forEach(function (f) {
+      if (results[f.id]) return;
+      var ex = EXTRACTORS[f.type];
+      if (!ex) return;
+      // 优先在未被键值对消费的文本里找
+      var candText = text;
+      var hit = ex(candText);
+      if (hit && hit.value) {
+        assign(f, hit.value, hit.conf, hit.evidence, 'extract');
+      }
+    });
+
+    // 4.5) 名称类文本字段：从引号/书名号内容中取（如「星火计划」）
+    (fields || []).forEach(function (f) {
+      if (results[f.id]) return;
+      if (!/名称|项目|主题|标题|品牌|产品|课程|活动|事由/.test(f.name)) return;
+      var qm = text.match(/[「『“"《]([^」』”"》\n]{2,40})[」』”"》]/);
+      if (qm) assign(f, qm[1], 'medium', '取输入中引号内的名称', 'quoted');
+    });
+
+    // 5) 文本型字段：剩余语义域兜底 —— 若字段名本身在输入中出现
+    (fields || []).forEach(function (f) {
+      if (results[f.id]) return;
+      var n = norm(f.name);
+      if (n.length < 2) return;
+      var idx = text.indexOf(f.name);
+      if (idx >= 0) {
+        var after = text.slice(idx + f.name.length).replace(/^[\s：:]+/, '');
+        var val = after.split(/[\n，,。；;]/)[0].trim();
+        if (val && val.length <= 40) {
+          assign(f, val, 'medium', '字段名在输入中出现，取其后内容', 'label-inline');
+        }
+      }
+    });
+
+    return results;
+  }
+
+  /* ============ ⑥ 渲染 ============ */
+  /* 模板本身已带单位时，避免出现「98000元元」 */
+  var UNITS = ['万元', '元', '年', '月', '日', '号', '岁', '个', '件', '份', '人', '天', '次', '张', '台', '公斤', '米', '万', '%'];
+
+  function trimUnitDup(value, nextChunk) {
+    if (!nextChunk) return value;
+    for (var i = 0; i < UNITS.length; i++) {
+      var u = UNITS[i];
+      if (nextChunk.indexOf(u) === 0 && value.slice(-u.length) === u && value.length > u.length) {
+        return value.slice(0, -u.length);
+      }
+    }
+    return value;
+  }
+
+  function collectSpans(template, fields, values) {
+    var text = String(template || '');
+    var spans = [];
+    (fields || []).forEach(function (f) {
+      (f.occurrences || []).forEach(function (o) {
+        // 完整性校验：占位位置必须与模板原文一致，避免模板被改动后错位渲染
+        if (o.start > text.length) return;
+        if (o.raw && text.slice(o.start, o.end) !== o.raw) return;
+        var v = values ? values[f.id] : null;
+        if (v && typeof v === 'object') v = v.value;   // 兼容 autoFill 的结果对象
+        var hasVal = v != null && String(v).trim() !== '';
+        if (hasVal) v = trimUnitDup(String(v), text.slice(o.end, o.end + 3));
+        spans.push({
+          start: o.start, end: o.end, raw: o.raw || '',
+          field: f, value: hasVal ? String(v) : '', filled: hasVal
+        });
+      });
+    });
+    spans.sort(function (a, b) { return a.start - b.start; });
+    return spans;
+  }
+
+  function renderPlain(template, fields, values) {
+    var text = String(template || '');
+    var spans = collectSpans(template, fields, values);
+    var out = '', cursor = 0;
+    spans.forEach(function (s) {
+      if (s.start < cursor) return;
+      out += text.slice(cursor, s.start);
+      if (s.filled) out += s.value;
+      else out += s.raw || ('（' + s.field.name + '）');
+      cursor = s.end;
+    });
+    out += text.slice(cursor);
+    return out;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function renderHtml(template, fields, values) {
+    var text = String(template || '');
+    var spans = collectSpans(template, fields, values);
+    var out = '', cursor = 0, unfilled = 0;
+    spans.forEach(function (s) {
+      if (s.start < cursor) return;
+      out += esc(text.slice(cursor, s.start));
+      if (s.filled) {
+        out += '<mark class="tk-fill" title="' + esc(s.field.name) + '">' + esc(s.value) + '</mark>';
+      } else {
+        unfilled++;
+        var label = s.raw && s.raw.length <= 24 ? s.raw : ('〔' + s.field.name + '〕');
+        out += '<mark class="tk-empty" title="待填写：' + esc(s.field.name) + '">' + esc(label) + '</mark>';
+      }
+      cursor = s.end;
+    });
+    out += esc(text.slice(cursor));
+    return { html: out, unfilled: unfilled };
+  }
+
+  /* ============ ⑦ 统计与校验 ============ */
+  function pickValue(r) {
+    if (r == null) return '';
+    if (typeof r === 'object') return String(r.value == null ? '' : r.value);
+    return String(r);
+  }
+
+  function matchStats(fields, results) {
+    var total = (fields || []).length, filled = 0;
+    (fields || []).forEach(function (f) {
+      var r = results ? results[f.id] : null;
+      if (pickValue(r).trim() !== '') filled++;
+    });
+    return {
+      total: total, filled: filled, missing: total - filled,
+      rate: total ? Math.round((filled / total) * 100) : 0
+    };
+  }
+
+  /* 冲突检测：同一值被多个字段使用（提示用户确认） */
+  function conflicts(fields, results) {
+    var map = {};
+    (fields || []).forEach(function (f) {
+      var r = results ? results[f.id] : null;
+      var pv = pickValue(r);
+      if (!pv) return;
+      var v = norm(pv);
+      if (!map[v]) map[v] = [];
+      map[v].push(f.name);
+    });
+    var out = [];
+    Object.keys(map).forEach(function (v) {
+      if (map[v].length > 1) out.push({ value: v, fields: map[v] });
+    });
+    return out;
+  }
+
+  return {
+    TYPES: TYPES,
+    extractFields: extractFields,
+    parseKeyValues: parseKeyValues,
+    autoFill: autoFill,
+    inferType: inferType,
+    nameScore: nameScore,
+    renderPlain: renderPlain,
+    renderHtml: renderHtml,
+    matchStats: matchStats,
+    conflicts: conflicts,
+    stripHint: stripHint,
+    norm: norm
+  };
+});
+</script>
+<script>
+(function () {
+  'use strict';
+  var E = window.TplEngine;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var elTpl = $('tpl'), elSrc = $('source'), elPreview = $('preview');
+  var elFieldList = $('fieldList'), elFillList = $('fillList');
+
+  var state = {
+    template: '',
+    fields: [],
+    results: {},        // fieldId -> {value, confidence, evidence, source}
+    typeOverride: {},   // nameNorm -> type（用户改过的类型）
+    nameAlias: {}       // 原识别名 -> 用户改名
+  };
+
+  /* ---------------- 通用工具 ---------------- */
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('on');
+    clearTimeout(t._tm); t._tm = setTimeout(function () { t.classList.remove('on'); }, 1800);
+  }
+  function debounce(fn, ms) {
+    var tm; return function () { var a = arguments, s = this; clearTimeout(tm); tm = setTimeout(function () { fn.apply(s, a); }, ms); };
+  }
+  function store(key, val) {
+    try { if (val === undefined) return JSON.parse(localStorage.getItem(key) || 'null'); localStorage.setItem(key, JSON.stringify(val)); } catch (e) { return null; }
+  }
+  function typeLabel(t) { return (E.TYPES[t] || E.TYPES.text).label; }
+  function typeColor(t) { return (E.TYPES[t] || E.TYPES.text).color; }
+  function confLabel(c) { return c === 'high' ? '高' : c === 'medium' ? '中' : c === 'manual' ? '手动' : '低'; }
+  function confClass(c) { return c === 'high' || c === 'manual' ? 'conf-high' : c === 'medium' ? 'conf-medium' : 'conf-low'; }
+  function kindLabel(k) {
+    return { mustache: '{{}}', dollar: '${}', angle: '<<>>', cjkBracket: '【】', squareBracket: '[]',
+      singleBrace: '{}', blank: '填空线', 'blank-date': '日期空', colon: '标签冒号', paren: '括号提示' }[k] || '占位';
+  }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+  /* ---------------- 模板识别 ---------------- */
+  function snapshotResults() {
+    var map = {};
+    state.fields.forEach(function (f) {
+      var r = state.results[f.id];
+      if (r && String(r.value || '').trim() !== '') map[E.norm(f.name)] = r;
+    });
+    return map;
+  }
+
+  function extract(preserve) {
+    var keep = preserve ? snapshotResults() : {};
+    var tpl = elTpl.value;
+    state.template = tpl;
+    state.fields = E.extractFields(tpl);
+    var next = {};
+    state.fields.forEach(function (f) {
+      var key = E.norm(f.name);
+      // 应用用户改过的类型
+      if (state.typeOverride[key]) f.type = state.typeOverride[key];
+      var old = keep[key];
+      if (old) next[f.id] = old;
+    });
+    state.results = next;
+    $('charCnt').textContent = tpl.length + ' 字';
+    renderFields();
+    renderFill();
+    renderPreview();
+  }
+
+  function renderFields() {
+    var fs = state.fields;
+    if (!fs.length) {
+      elFieldList.innerHTML = '<div class="empty-tip">还没有识别到字段。<br>在上方模板里用 <code>{{姓名}}</code>、<code>____</code>、<code>姓名：</code> 这样的方式标出要填的地方。</div>';
+      $('fieldStat').textContent = '尚未识别到字段';
+      $('fieldBar').style.width = '0%';
+      $('fieldHint').textContent = '自动识别';
+      return;
+    }
+    var html = '';
+    fs.forEach(function (f) {
+      html += '<div class="frow" data-fid="' + f.id + '">' +
+        '<span class="dot" style="background:' + typeColor(f.type) + '"></span>' +
+        '<input class="fname" value="' + esc(f.name) + '" title="改字段名会影响匹配，可改" data-act="rename">' +
+        '<select class="pill" data-act="type" title="字段类型（决定用什么规则去认内容）" style="border:0;outline:none;cursor:pointer">' +
+        Object.keys(E.TYPES).map(function (k) {
+          return '<option value="' + k + '"' + (k === f.type ? ' selected' : '') + '>' + E.TYPES[k].label + '</option>';
+        }).join('') + '</select>' +
+        '<span class="pill ' + confClass(f.confidence) + '" title="识别方式：' + kindLabel(f.kind) + '">' + confLabel(f.confidence) + '</span>' +
+        '<span class="cnt" title="在模板中出现 ' + f.occurrences.length + ' 次">' + f.occurrences.length + '处</span>' +
+        '<button class="del" data-act="del" title="删除该字段">×</button>' +
+        '</div>';
+    });
+    elFieldList.innerHTML = html;
+    $('fieldHint').textContent = fs.length + ' 个关键位置';
+  }
+
+  /* 字段行交互 */
+  elFieldList.addEventListener('change', function (ev) {
+    var row = ev.target.closest('.frow'); if (!row) return;
+    var fid = row.getAttribute('data-fid');
+    var f = findField(fid); if (!f) return;
+    if (ev.target.getAttribute('data-act') === 'type') {
+      f.type = ev.target.value;
+      state.typeOverride[E.norm(f.name)] = f.type;
+      // 类型变了，重新尝试匹配
+      renderFill(); renderPreview();
+    }
+  });
+  elFieldList.addEventListener('input', debounce(function (ev) {
+    if (ev.target.getAttribute('data-act') !== 'rename') return;
+    var row = ev.target.closest('.frow'); var fid = row.getAttribute('data-fid');
+    var f = findField(fid); if (!f) return;
+    var oldKey = E.norm(f.name);
+    var newName = ev.target.value.trim();
+    if (!newName) return;
+    f.name = newName;
+    state.nameAlias[oldKey] = newName;
+    // 保留结果（字段 id 不变，值仍有效）
+    renderFill(); renderPreview();
+  }, 260));
+  elFieldList.addEventListener('click', function (ev) {
+    if (ev.target.getAttribute('data-act') !== 'del') return;
+    var row = ev.target.closest('.frow'); var fid = row.getAttribute('data-fid');
+    state.fields = state.fields.filter(function (f) { return f.id !== fid; });
+    delete state.results[fid];
+    renderFields(); renderFill(); renderPreview();
+    toast('已移除该字段（模板中的占位符会保留原样）');
+  });
+
+  function findField(fid) {
+    for (var i = 0; i < state.fields.length; i++) if (state.fields[i].id === fid) return state.fields[i];
+    return null;
+  }
+
+  /* ---------------- 逐项填写 ---------------- */
+  function renderFill() {
+    var fs = state.fields;
+    if (!fs.length) {
+      elFillList.innerHTML = '<div class="empty-tip">先识别出字段，这里才会出现逐项填写框。</div>';
+      return;
+    }
+    var html = '';
+    fs.forEach(function (f) {
+      var r = state.results[f.id];
+      var val = r ? r.value : '';
+      var miss = !val;
+      var tag = miss ? '未填' : (r.source === 'manual' ? '手动' : '自动');
+      var title = r && r.evidence ? r.evidence : '还没有匹配到内容，可手动填写';
+      html += '<div class="frow-fill" data-fid="' + f.id + '">' +
+        '<div class="fl-name" title="' + esc(f.name) + '">' + esc(f.name) +
+        '<small>' + typeLabel(f.type) + '</small></div>' +
+        '<input class="fl-in' + (miss ? ' miss' : '') + '" data-act="val" value="' + esc(val) + '" placeholder="待填写">' +
+        '<span class="fl-tag ' + (miss ? '' : 'auto') + '" title="' + esc(title) + '">' +
+        (miss ? '未填' : tag) + (r && r.confidence && !miss ? '·' + confLabel(r.confidence) : '') + '</span>' +
+        '</div>';
+    });
+    elFillList.innerHTML = html;
+  }
+
+  elFillList.addEventListener('input', debounce(function (ev) {
+    if (ev.target.getAttribute('data-act') !== 'val') return;
+    var row = ev.target.closest('.frow-fill'); var fid = row.getAttribute('data-fid');
+    var v = ev.target.value;
+    var miss = v.trim() === '';
+    if (miss) delete state.results[fid];
+    else state.results[fid] = { fieldId: fid, value: v, confidence: 'manual', evidence: '手动填写', source: 'manual' };
+    // 立即同步本行的状态样式，不重建列表以免丢失焦点
+    ev.target.classList.toggle('miss', miss);
+    var tagEl = row.querySelector('.fl-tag');
+    if (tagEl) {
+      tagEl.className = 'fl-tag' + (miss ? '' : ' auto');
+      tagEl.textContent = miss ? '未填' : '手动';
+      tagEl.title = miss ? '还没有匹配到内容，可手动填写' : '手动填写';
+    }
+    renderPreview();
+  }, 200));
+  elFillList.addEventListener('change', function (ev) {
+    if (ev.target.getAttribute('data-act') !== 'val') return;
+    renderFill(); // 刷新未填状态与标签
+  });
+
+  /* ---------------- 智能匹配 ---------------- */
+  function match() {
+    if (!state.fields.length) { toast('请先在左侧粘贴模板，识别出字段'); return; }
+    var src = elSrc.value;
+    if (!src.trim()) { toast('请先输入你的内容'); return; }
+
+    var preset = {};
+    state.fields.forEach(function (f) {
+      var r = state.results[f.id];
+      if (r && r.source === 'manual' && String(r.value || '').trim() !== '') preset[f.id] = r.value;
+    });
+
+    var res = E.autoFill(state.fields, src, preset);
+    var filled = 0, total = state.fields.length;
+    state.fields.forEach(function (f) { if (res[f.id]) filled++; });
+    state.results = res;
+    renderFill(); renderPreview();
+
+    var st = E.matchStats(state.fields, res);
+    if (filled === 0) toast('没有匹配到内容，试试用「名称：值」的方式写，或手动填写');
+    else toast('已自动匹配 ' + filled + ' / ' + total + ' 项（' + st.rate + '%）');
+  }
+
+  /* ---------------- 结果渲染 ---------------- */
+  function currentValues() {
+    var v = {};
+    state.fields.forEach(function (f) {
+      var r = state.results[f.id];
+      if (r && String(r.value || '').trim() !== '') v[f.id] = r.value;
+    });
+    return v;
+  }
+
+  function renderPreview() {
+    var tpl = elTpl.value;
+    var values = currentValues();
+    if (!tpl.trim()) {
+      elPreview.innerHTML = '';
+      $('rateNum').textContent = '0';
+      $('rateDetail').textContent = '0 / 0 项';
+      $('conflictBox').style.display = 'none';
+      return;
+    }
+    var out = E.renderHtml(tpl, state.fields, values);
+    elPreview.innerHTML = out.html;
+    var st = E.matchStats(state.fields, values);
+    $('rateNum').textContent = st.rate;
+    $('rateDetail').textContent = st.filled + ' / ' + st.total + ' 项' + (st.missing ? '，' + st.missing + ' 项待补' : '');
+
+    var cf = E.conflicts(state.fields, values);
+    if (cf.length) {
+      $('conflictBox').style.display = 'block';
+      $('conflictBox').innerHTML = '<b>同一内容被多个字段使用，请确认是否正确：</b><br>' +
+        cf.map(function (c) { return '「' + esc(c.value) + '」→ ' + c.fields.map(esc).join('、'); }).join('<br>');
+    } else {
+      $('conflictBox').style.display = 'none';
+    }
+  }
+
+  function plainResult() {
+    return E.renderPlain(elTpl.value, state.fields, currentValues());
+  }
+
+  /* ---------------- 导出 ---------------- */
+  function download(name, content, mime) {
+    var type = mime || 'text/plain;charset=utf-8';
+    var head = type.indexOf('text/plain') === 0 ? '\ufeff' : '';
+    var blob = new Blob([head + content], { type: type });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  }
+  function fileBase() {
+    var n = state.currentTplName || '套用结果';
+    return n.replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
+  }
+
+  $('btnCopy').addEventListener('click', function () {
+    var text = plainResult();
+    if (!text.trim()) { toast('还没有内容'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('已复制到剪贴板'); },
+        function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('已复制到剪贴板'); } catch (e) { toast('复制失败，请手动选择文本'); }
+    ta.remove();
+  }
+  $('btnTxt').addEventListener('click', function () {
+    var t = plainResult();
+    if (!t.trim()) { toast('还没有内容'); return; }
+    download(fileBase() + '.txt', t, 'text/plain;charset=utf-8');
+    toast('已下载 TXT');
+  });
+  $('btnDoc').addEventListener('click', function () {
+    var t = plainResult();
+    if (!t.trim()) { toast('还没有内容'); return; }
+    var paras = t.split(/\n/).map(function (line) {
+      return '<p>' + (line ? esc(line).replace(/ /g, '&nbsp;') : '&nbsp;') + '</p>';
+    }).join('');
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+      'xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8">' +
+      '<title>' + esc(fileBase()) + '</title>' +
+      '<style>@page{size:A4;margin:2.2cm 2.4cm}body{font-family:"宋体",SimSun,serif;font-size:12pt;line-height:1.85;}' +
+      'p{margin:0 0 6pt;text-indent:0}</style></head><body>' + paras + '</body></html>';
+    download(fileBase() + '.doc', html, 'application/msword');
+    toast('已下载 Word 文档');
+  });
+  $('btnPdf').addEventListener('click', function () {
+    if (!plainResult().trim()) { toast('还没有内容'); return; }
+    window.print();
+  });
+
+  /* ---------------- 对话框 ---------------- */
+  var dlgOk = null;
+  function openDialog(title, bodyHtml, onOk, okText) {
+    $('dlgTitle').textContent = title;
+    $('dlgBody').innerHTML = bodyHtml;
+    $('dlgOk').textContent = okText || '确定';
+    dlgOk = onOk;
+    $('mask').classList.add('on');
+  }
+  function closeDialog() { $('mask').classList.remove('on'); dlgOk = null; }
+  $('dlgCancel').addEventListener('click', closeDialog);
+  $('mask').addEventListener('click', function (e) { if (e.target === $('mask')) closeDialog(); });
+  $('dlgOk').addEventListener('click', function () {
+    if (dlgOk && dlgOk() === false) return;
+    closeDialog();
+  });
+
+  /* ---------------- 我的模板 ---------------- */
+  var TPL_KEY = 'tplquick.templates.v1';
+  function getTemplates() { return store(TPL_KEY) || []; }
+  function setTemplates(list) { store(TPL_KEY, list); }
+
+  $('btnSaveTpl').addEventListener('click', function () {
+    if (!elTpl.value.trim()) { toast('模板为空'); return; }
+    openDialog('存入我的模板',
+      '<input id="dlgName" placeholder="给模板起个名字，例如：入职通知" value="' + esc(state.currentTplName || ('模板 ' + new Date().toLocaleDateString())) + '">',
+      function () {
+        var nm = ($('dlgName') && $('dlgName').value || '').trim();
+        if (!nm) { toast('请填写名称'); return false; }
+        var list = getTemplates();
+        list.unshift({ id: 't' + Date.now(), name: nm, template: elTpl.value, typeOverride: state.typeOverride, savedAt: Date.now() });
+        setTemplates(list.slice(0, 60));
+        state.currentTplName = nm;
+        toast('已保存：' + nm);
+      }, '保存');
+  });
+
+  $('btnOpenTpl').addEventListener('click', function () {
+    showTemplatePicker();
+  });
+
+  function showTemplatePicker() {
+    var list = getTemplates();
+    if (!list.length) { toast('还没有保存的模板'); closeDialog(); return; }
+    var html = '<div class="tpl-list">' + list.map(function (t, i) {
+      return '<div class="tpl-item" data-i="' + i + '"><span class="nm">' + esc(t.name) + '</span>' +
+        '<span class="meta">' + (t.template || '').length + ' 字</span>' +
+        '<button class="btn sm ghost" data-del="' + t.id + '">删除</button></div>';
+    }).join('') + '</div>';
+    openDialog('我的模板', html, function () { }, '关闭');
+  }
+
+  $('dlgBody').addEventListener('click', function (ev) {
+    var delBtn = ev.target.closest('[data-del]');
+    if (delBtn) {
+      ev.stopPropagation();
+      var id = delBtn.getAttribute('data-del');
+      setTemplates(getTemplates().filter(function (t) { return t.id !== id; }));
+      showTemplatePicker();
+      toast('已删除');
+      return;
+    }
+    var item = ev.target.closest('.tpl-item');
+    if (!item) return;
+    var list = getTemplates();
+    {
+      var t = list[+item.getAttribute('data-i')];
+      if (!t) return;
+      elTpl.value = t.template || '';
+      state.typeOverride = t.typeOverride || {};
+      state.currentTplName = t.name;
+      state.results = {};
+      extract(false);
+      saveDraft();
+      closeDialog();
+      toast('已载入：' + t.name);
+    }
+  });
+
+  /* ---------------- 文件上传 ---------------- */
+  $('fileTpl').addEventListener('change', function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { toast('文件较大（>2MB），建议精简后再上传'); }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var text = String(reader.result || '');
+      // 去 BOM
+      text = text.replace(/^\ufeff/, '');
+      elTpl.value = text;
+      state.currentTplName = file.name.replace(/\.[^.]+$/, '');
+      extract(false);
+      saveDraft();
+      toast('已读取：' + file.name);
+    };
+    reader.onerror = function () { toast('读取失败，请重试或直接粘贴内容'); };
+    reader.readAsText(file, 'utf-8');
+    ev.target.value = '';
+  });
+
+  /* ---------------- 示例模板 ---------------- */
+  var EXAMPLES = {
+    notice: '关于【项目名称】上线的通知\n\n各位同事：\n\n经研究决定，【项目名称】将于 ____ 正式上线，项目负责人为【负责人】，联系电话：____，邮箱：（邮箱）。\n\n上线后如遇问题，请及时反馈至【反馈渠道】。\n\n【部门名称】\n____年__月__日',
+    contract: '技术服务合同\n\n甲方（委托方）：{{甲方}}\n乙方（受托方）：{{乙方}}\n合同编号：____\n\n一、服务内容\n乙方向甲方提供{{服务内容}}，服务周期为{{服务周期}}。\n\n二、合同金额\n本合同总金额为人民币____元（大写：{{大写金额}}），甲方应于{{付款日期}}前支付。\n\n三、双方约定\n1. 交付时间：{{交付时间}}\n2. 交付方式：[交付方式]\n3. 验收标准：{{验收标准}}\n\n甲方（盖章）：            乙方（盖章）：\n签字：____                签字：____\n日期：____年__月__日      日期：____年__月__日',
+    resume: '姓名：\n性别：\n出生日期：\n联系电话：\n电子邮箱：\n\n求职意向：{{求职岗位}}    期望城市：【期望城市】\n\n教育背景\n{{毕业院校}}  {{所学专业}}  {{学历}}\n\n工作经历\n{{公司名称}} | {{担任职位}} | {{起止时间}}\n主要职责：{{工作内容}}\n\n自我评价\n{{自我评价}}'
+  };
+  document.querySelectorAll('[data-example]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-example');
+      elTpl.value = EXAMPLES[key] || '';
+      state.results = {};
+      extract(false);
+      saveDraft();
+      toast('已载入示例模板');
+    });
+  });
+
+  /* ---------------- 选中文字设为字段 ---------------- */
+  $('btnSelToField').addEventListener('click', function () {
+    var ta = elTpl;
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    if (s === e) { toast('请先在模板中选中一段要替换掉的文字'); ta.focus(); return; }
+    var sel = ta.value.slice(s, e).trim();
+    if (!sel) { toast('选中内容为空'); return; }
+    if (sel.length > 20) { toast('选中的文字太长（>20 字），请只选中要替换的部分'); return; }
+    var name = stripToName(sel);
+    openDialog('设为待填字段', '<input id="dlgName" value="' + esc(name) + '" placeholder="字段名，例如：姓名">',
+      function () {
+        var nm = ($('dlgName') && $('dlgName').value || '').trim();
+        if (!nm) { toast('请填写字段名'); return false; }
+        var v = ta.value;
+        ta.value = v.slice(0, s) + '{{' + nm + '}}' + v.slice(e);
+        extract(true);
+        saveDraft();
+        toast('已设为字段：' + nm);
+      }, '确定');
+  });
+  function stripToName(sel) {
+    var t = sel.replace(/^[《「『“"（(【\[]+/, '').replace(/[》」』”"）)】\]]+$/, '');
+    t = t.replace(/[：:]$/, '').replace(/\s+/g, '');
+    if (t.length > 12) t = t.slice(0, 12);
+    return t || '字段';
+  }
+
+  /* ---------------- 清空 ---------------- */
+  $('btnReset').addEventListener('click', function () {
+    if (!elTpl.value && !elSrc.value) { doReset(); return; }
+    openDialog('清空当前工作区？', '<div style="color:#475569;font-size:13px;line-height:1.8">模板、输入内容与填写结果都会被清空，「我的模板」中保存的模板不受影响。</div>',
+      doReset, '清空');
+  });
+  function doReset() {
+    elTpl.value = ''; elSrc.value = '';
+    state.fields = []; state.results = {}; state.currentTplName = ''; state.typeOverride = {};
+    extract(false); renderFill(); renderPreview();
+    $('srcCnt').textContent = '0 字';
+    saveDraft();
+    toast('已清空');
+  }
+  $('btnClearFill').addEventListener('click', function () {
+    state.results = {};
+    renderFill(); renderPreview();
+    toast('已清空填写内容');
+  });
+
+  /* ---------------- 草稿 ---------------- */
+  var DRAFT_KEY = 'tplquick.draft.v1';
+  function saveDraft() {
+    store(DRAFT_KEY, { tpl: elTpl.value, src: elSrc.value, results: state.results, name: state.currentTplName || '', types: state.typeOverride });
+  }
+  function loadDraft() {
+    var d = store(DRAFT_KEY);
+    if (!d || !d.tpl) return false;
+    elTpl.value = d.tpl || '';
+    elSrc.value = d.src || '';
+    state.typeOverride = d.types || {};
+    state.currentTplName = d.name || '';
+    extract(false);
+    if (d.results) {
+      var valid = {};
+      state.fields.forEach(function (f) { if (d.results[f.id]) valid[f.id] = d.results[f.id]; });
+      state.results = valid;
+      renderFill(); renderPreview();
+    }
+    $('srcCnt').textContent = elSrc.value.length + ' 字';
+    return true;
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  elTpl.addEventListener('input', debounce(function () {
+    extract(true);
+    saveDraft();
+  }, 350));
+  elSrc.addEventListener('input', debounce(function () {
+    $('srcCnt').textContent = elSrc.value.length + ' 字';
+    saveDraft();
+  }, 250));
+  $('btnMatch').addEventListener('click', match);
+  document.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); match(); }
+    if (e.key === 'Escape') closeDialog();
+  });
+
+  /* ---------------- 启动 ---------------- */
+  var restored = loadDraft();
+  if (!restored) {
+    elTpl.value = EXAMPLES.notice;
+    extract(false);
+    $('srcCnt').textContent = elSrc.value.length + ' 字';
+    saveDraft();
+  }
+  renderPreview();
+})();
+</script>
+</body>
+</html>
